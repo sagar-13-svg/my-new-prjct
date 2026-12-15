@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout GitHub repository
+      # Step 1: Checkout source code
       - name: Checkout source
         uses: actions/checkout@v4
 
@@ -31,7 +31,7 @@ jobs:
         env:
           SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
         run: |
-          printf '%s' "$SFDX_AUTH_URL" | sf org login sfdx-url --sfdx-url-stdin --alias qe
+          printf '%s' "$SFDX_AUTH_URL" | sf org login sfdx-url --sfdx-url-stdin --alias=qe
 
       # Step 5: Verify Salesforce connection
       - name: Verify Salesforce Authentication
