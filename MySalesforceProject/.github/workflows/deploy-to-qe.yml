@@ -41,3 +41,65 @@ jobs:
       - name: Deploy to QE
         working-directory: MySalesforceProject
         run: sf project deploy start --source-dir force-app --target-org qe --wait 60
+
+name: Salesforce QE Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy Salesforce Metadata to QE
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout source code
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      # Step 2: Setup Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Step 3: Install Salesforce CLI
+      - name: Install Salesforce CLI
+        run: npm install --global @salesforce/cli
+
+      # Step 4: Authenticate Salesforce QE Org
+      - name: Authenticate Salesforce QE
+        env:
+          SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
+        run: |
+          set -e
+
+          if [ -z "$SFDX_AUTH_URL" ]; then
+            echo "SFDX_AUTH_URL secret is missing or empty"
+            exit 1
+          fi
+
+          AUTH_FILE="$RUNNER_TEMP/sfdx-auth-url"
+
+          printf '%s' "$SFDX_AUTH_URL" > "$AUTH_FILE"
+
+          sf org login sfdx-url \
+            --sfdx-url-file "$AUTH_FILE" \
+            --alias=qe
+
+          rm -f "$AUTH_FILE"
+
+      # Step 5: Verify Salesforce connection
+      - name: Verify Salesforce Authentication
+        run: sf org display --target-org qe
+
+      # Step 6: Deploy metadata to QE
+      - name: Deploy to QE
+        working-directory: MySalesforceProject
+        run: |
+          sf project deploy start \
+            --source-dir force-app \
+            --target-org qe \
+            --wait 60
