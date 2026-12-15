@@ -8,25 +8,36 @@ on:
 
 jobs:
   deploy:
+    name: Deploy Salesforce Metadata to QE
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Checkout GitHub repository
       - name: Checkout source
         uses: actions/checkout@v4
 
+      # Step 2: Setup Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # Step 3: Install Salesforce CLI
       - name: Install Salesforce CLI
         run: npm install --global @salesforce/cli
 
-      - name: Authenticate Salesforce
+      # Step 4: Authenticate Salesforce QE Org
+      - name: Authenticate Salesforce QE
         env:
           SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
         run: |
           printf '%s' "$SFDX_AUTH_URL" | sf org login sfdx-url --sfdx-url-stdin --alias qe
 
+      # Step 5: Verify Salesforce connection
+      - name: Verify Salesforce Authentication
+        run: sf org display --target-org qe
+
+      # Step 6: Deploy metadata to QE
       - name: Deploy to QE
+        working-directory: MySalesforceProject
         run: sf project deploy start --source-dir force-app --target-org qe --wait 60
