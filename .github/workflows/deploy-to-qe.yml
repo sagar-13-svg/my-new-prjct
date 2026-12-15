@@ -1,5 +1,5 @@
 
-name: Salesforce QE Deployment
+name: Salesforce Developer Org Deployment
 
 on:
   push:
@@ -41,18 +41,17 @@ jobs:
           fi
 
           AUTH_FILE="$RUNNER_TEMP/sfdx-auth-url"
+          trap 'rm -f "$AUTH_FILE"' EXIT
 
           printf '%s' "$SFDX_AUTH_URL" > "$AUTH_FILE"
 
           sf org login sfdx-url \
             --sfdx-url-file "$AUTH_FILE" \
-            --alias=devorg
-
-          rm -f "$AUTH_FILE"
+            --alias devorg
 
       # Step 5: Verify Salesforce connection
       - name: Verify Salesforce Authentication
-        run: sf org display --target-org devorg
+        run: sf org list
 
       # Step 6: Deploy Salesforce metadata
       - name: Deploy to Developer Org
