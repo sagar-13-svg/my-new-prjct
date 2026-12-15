@@ -5,28 +5,60 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   deploy:
+    name: Deploy Salesforce Metadata to Developer Org
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Checkout repository
       - name: Checkout source
         uses: actions/checkout@v4
 
+      # Step 2: Setup Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # Step 3: Install Salesforce CLI
       - name: Install Salesforce CLI
         run: npm install --global @salesforce/cli
 
-      - name: Authenticate Salesforce
+      # Step 4: Authenticate Salesforce Developer Org
+      - name: Authenticate Salesforce Developer Org
         env:
           SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
+        shell: bash
         run: |
-          printf '%s' "$SFDX_AUTH_URL" | sf org login sfdx-url --sfdx-url-stdin --alias qe
+          set -euo pipefail
 
-      - name: Deploy to QE
-        run: sf project deploy start --source-dir force-app --target-org qe --wait 60
+          if [ -z "$SFDX_AUTH_URL" ]; then
+            echo "SFDX_AUTH_URL secret is missing or empty"
+            exit 1
+          fi
+
+          AUTH_FILE="$RUNNER_TEMP/sfdx-auth-url"
+
+          printf '%s' "$SFDX_AUTH_URL" > "$AUTH_FILE"
+
+          sf org login sfdx-url \
+            --sfdx-url-file "$AUTH_FILE" \
+            --alias=devorg
+
+          rm -f "$AUTH_FILE"
+
+      # Step 5: Verify Salesforce connection
+      - name: Verify Salesforce Authentication
+        run: sf org display --target-org devorg
+
+      # Step 6: Deploy Salesforce metadata
+      - name: Deploy to Developer Org
+        working-directory: MySalesforceProject
+        run: |
+          sf project deploy start \
+            --source-dir force-app \
+            --target-org devorg \
+            --wait 60
